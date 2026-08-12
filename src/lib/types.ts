@@ -1,0 +1,108 @@
+export type ID = string;
+
+/** Whoever actually owns the plastic — the person you have to pay back. */
+export interface Person {
+  id: ID;
+  name: string;
+  colour: string;
+  archived?: boolean;
+}
+
+export interface Card {
+  id: ID;
+  label: string;
+  ownerId: ID;
+  last4?: string;
+  network?: string;
+  colour: string;
+  archived?: boolean;
+}
+
+/** A saved spending category. Free-typed "other" labels never become one of these. */
+export interface Category {
+  id: ID;
+  name: string;
+  emoji?: string;
+  archived?: boolean;
+}
+
+/**
+ * One line of a transaction. A plain transaction has exactly one line; splitting
+ * adds more. `mine: false` marks a share somebody else is covering, so it counts
+ * toward the total but not toward what you owe.
+ */
+export interface TxLine {
+  id: ID;
+  categoryId: ID | null;
+  /** Set when the line was entered as "Other" — kept on the record only. */
+  customLabel: string | null;
+  amountMinor: number;
+  mine: boolean;
+}
+
+export interface Transaction {
+  id: ID;
+  /** ISO date, no time component: YYYY-MM-DD. */
+  date: string;
+  cardId: ID;
+  currency: string;
+  /** Always equals the sum of the lines. */
+  amountMinor: number;
+  lines: TxLine[];
+  note: string;
+  receiptId: ID | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Allocation {
+  txId: ID;
+  amountMinor: number;
+}
+
+/** Money handed back to a card owner, spread across one or more transactions. */
+export interface Settlement {
+  id: ID;
+  date: string;
+  cardId: ID;
+  currency: string;
+  amountMinor: number;
+  note: string;
+  allocations: Allocation[];
+  /** True when created by the one-tap "mark paid" toggle rather than settle-up. */
+  auto: boolean;
+  createdAt: string;
+}
+
+export interface LockConfig {
+  enabled: boolean;
+  saltB64: string;
+  hashB64: string;
+  iterations: number;
+  /** Base64url credential id of a registered passkey, when biometrics are set up. */
+  credentialIdB64: string | null;
+}
+
+export interface Settings {
+  theme: 'system' | 'light' | 'dark';
+  defaultCurrency: string;
+  currencies: string[];
+  defaultCardId: ID | null;
+  remindersEnabled: boolean;
+  reminderDays: number;
+  lastReminderAt: string | null;
+  lock: LockConfig;
+  onboarded: boolean;
+}
+
+export interface AppData {
+  schemaVersion: number;
+  people: Person[];
+  cards: Card[];
+  categories: Category[];
+  transactions: Transaction[];
+  settlements: Settlement[];
+  settings: Settings;
+}
+
+export type TxStatus = 'unpaid' | 'partial' | 'paid';
