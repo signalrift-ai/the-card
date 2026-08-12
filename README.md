@@ -5,9 +5,44 @@ Track what you spend on someone else's card — and what you still owe them.
 An installable mobile web app (PWA). Everything lives on your phone: no account,
 no server, no analytics. Works fully offline once installed.
 
+**Live: https://signalrift-ai.github.io/the-card/**
+
+Open that on your phone and add it to your home screen. Every push to `main`
+rebuilds and republishes it automatically, so the installed app follows the code.
+
 ---
 
-## Run it
+## Making changes
+
+```bash
+git add -A
+git commit -m "what you changed"
+git push
+```
+
+That's the whole loop. The push kicks off the *Deploy to GitHub Pages* workflow
+(see the **Actions** tab); a couple of minutes later the live URL is updated, and
+the app on your phone picks up the new version the next time you launch it.
+
+If a change breaks the type-check or the build, the workflow fails and the live
+site is left untouched on the last good version — so a bad push can't take the
+app down.
+
+To undo something already pushed:
+
+```bash
+git revert HEAD    # makes a new commit undoing the last one
+git push
+```
+
+The repo is **public**, which is what GitHub Pages requires on the free plan.
+That exposes the code, never your data — your ledger only ever exists in your
+phone's own storage and is never committed. If you later want it private, host it
+on Netlify or Vercel instead (both deploy private repos on their free tiers).
+
+---
+
+## Run it locally
 
 ```bash
 npm install
@@ -23,13 +58,15 @@ Production build:
 npm run build
 ```
 
-The output in `dist/` is a static site. Host it anywhere over **HTTPS** (Netlify,
-Vercel, Cloudflare Pages, GitHub Pages). HTTPS is required for the service worker,
-Face ID unlock, and notifications.
+The output in `dist/` is a static site — this is what CI publishes. HTTPS is
+required for the service worker, Face ID unlock, and notifications, which is why
+the local dev server can't do those but the live URL can.
 
 ## Install on your phone
 
-- **iPhone** — open the URL in Safari → Share → *Add to Home Screen*.
+Open https://signalrift-ai.github.io/the-card/ and then:
+
+- **iPhone** — Safari → Share → *Add to Home Screen*.
 - **Android** — Chrome will offer *Install app*, or use the ⋮ menu.
 
 It then launches full screen with its own icon and no browser chrome. On Android
