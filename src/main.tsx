@@ -18,5 +18,7 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 );
 
-// A new build takes effect on the next launch rather than mid-session.
-registerSW({ immediate: false });
+// Register straight away rather than waiting for the load event, so an installed
+// app checks for a new version as early as possible and picks up fixes on the
+// next launch instead of the one after.
+registerSW({ immediate: true });

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { StoreProvider, useStore } from './lib/store';
 import { useTheme } from './lib/theme';
 import { useRoute, href, type Route } from './lib/router';
@@ -83,25 +83,30 @@ function Shell() {
 
   return (
     <div className="app">
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.main
-          key={routeKey(route)}
-          variants={reduce(screenVariants, reduced)}
-          initial="initial"
-          animate="animate"
-          exit="exit"
-        >
-          {route.name === 'home' && <Home go={go} onOpenTx={setOpenTx} />}
-          {route.name === 'ledger' && <Ledger onOpenTx={setOpenTx} />}
-          {route.name === 'cards' && <Cards go={go} />}
-          {route.name === 'settings' && <Settings />}
-          {route.name === 'add' && <TransactionEditor onDone={back} />}
-          {route.name === 'edit' && <TransactionEditor id={route.id} onDone={back} />}
-          {route.name === 'card' && <CardDetail id={route.id} go={go} back={back} onOpenTx={setOpenTx} />}
-          {route.name === 'person' && <PersonDetail id={route.id} go={go} back={back} onOpenTx={setOpenTx} />}
-          {route.name === 'settle' && <SettleUp id={route.id} back={back} />}
-        </motion.main>
-      </AnimatePresence>
+      {/*
+        Deliberately not wrapped in <AnimatePresence mode="wait">. That mode holds
+        the incoming screen back until the outgoing one has finished animating
+        away — and a backgrounded phone throttles animation frames, so that exit
+        can stall forever and leave the app showing nothing but the tab bar.
+        Keying the element re-mounts it and plays the entrance; there is no exit
+        animation to deadlock on, so navigation can never be blocked by motion.
+      */}
+      <motion.main
+        key={routeKey(route)}
+        variants={reduce(screenVariants, reduced)}
+        initial="initial"
+        animate="animate"
+      >
+        {route.name === 'home' && <Home go={go} onOpenTx={setOpenTx} />}
+        {route.name === 'ledger' && <Ledger onOpenTx={setOpenTx} />}
+        {route.name === 'cards' && <Cards go={go} />}
+        {route.name === 'settings' && <Settings />}
+        {route.name === 'add' && <TransactionEditor onDone={back} />}
+        {route.name === 'edit' && <TransactionEditor id={route.id} onDone={back} />}
+        {route.name === 'card' && <CardDetail id={route.id} go={go} back={back} onOpenTx={setOpenTx} />}
+        {route.name === 'person' && <PersonDetail id={route.id} go={go} back={back} onOpenTx={setOpenTx} />}
+        {route.name === 'settle' && <SettleUp id={route.id} back={back} />}
+      </motion.main>
 
       {!isFullScreen && (
         <>

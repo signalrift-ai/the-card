@@ -44,54 +44,86 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [data, setData] = useState<AppData>(() => emptyData());
   const [ready, setReady] = useState(false);
   const dirty = useRef(false);
-  const saveTimer = useRef<number | null>(null);
+
+  /**
+   * The authoritative current document, updated synchronously the moment a
+   * mutation happens rather than on the next render.
+   *
+   * Persistence must never read `data` from a closure or from render state. A
+   * `visibilitychange` can fire between a mutation and React re-rendering, and a
+   * handler reading stale state would write the *older* document over the newer
+   * one — on a fresh install, the empty starting document over a real ledger.
+   */
+  const latest = useRef(data);
+
+  /** Mirrors `ready` for the same reason — nothing may be written before load. */
+  const loaded = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
     db.loadDoc<AppData>()
       .then((stored) => {
         if (cancelled) return;
-        if (stored) setData(migrate(stored));
+        if (stored) {
+          const migrated = migrate(stored);
+          latest.current = migrated;
+          setData(migrated);
+        }
+        loaded.current = true;
         setReady(true);
       })
-      .catch(() => setReady(true));
+      .catch(() => {
+        loaded.current = true;
+        setReady(true);
+      });
     return () => {
       cancelled = true;
     };
   }, []);
 
-  // Debounced write-behind: rapid edits (typing a note) collapse into one save.
-  useEffect(() => {
-    if (!ready || !dirty.current) return;
-    if (saveTimer.current) window.clearTimeout(saveTimer.current);
-    saveTimer.current = window.setTimeout(() => {
-      void db.saveDoc(data);
-      dirty.current = false;
-    }, 180);
-    return () => {
-      if (saveTimer.current) window.clearTimeout(saveTimer.current);
-    };
-  }, [data, ready]);
-
-  // A backgrounded PWA can be killed outright, so flush anything still pending.
-  useEffect(() => {
-    const flush = () => {
-      if (dirty.current) {
-        void db.saveDoc(data);
-        dirty.current = false;
-      }
-    };
-    window.addEventListener('pagehide', flush);
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') flush();
-    });
-    return () => window.removeEventListener('pagehide', flush);
-  }, [data]);
-
-  const update = useCallback((fn: (draft: AppData) => AppData) => {
-    dirty.current = true;
-    setData((prev) => fn(prev));
+  const persist = useCallback(() => {
+    // The guard is the safety net: until the stored document has been read,
+    // writing would replace it with whatever this session happens to hold.
+    if (!loaded.current || !dirty.current) return;
+    dirty.current = false;
+    void db.saveDoc(latest.current);
   }, []);
+
+  /**
+   * Applies the change to the ref first, then writes, then tells React. Doing it
+   * in that order means the document on disk is correct before control returns to
+   * the caller, so there is no window in which the phone can background or kill
+   * the app and lose the edit. Consecutive calls in one tick chain correctly
+   * because each reads the ref rather than React state.
+   */
+  const update = useCallback(
+    (fn: (draft: AppData) => AppData) => {
+      const next = fn(latest.current);
+      latest.current = next;
+      dirty.current = true;
+      persist();
+      setData(next);
+    },
+    [persist],
+  );
+
+  /**
+   * Registered exactly once, and both listeners are removed on teardown. These
+   * are a backstop for anything a future change might leave unflushed; the write
+   * itself already happened inside `update`.
+   */
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') persist();
+    };
+    window.addEventListener('pagehide', persist);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('pagehide', persist);
+      document.removeEventListener('visibilitychange', onVisibility);
+      persist();
+    };
+  }, [persist]);
 
   const value = useMemo<StoreValue>(() => {
     const views = buildViews(data);
