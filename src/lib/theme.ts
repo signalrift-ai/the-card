@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
 import type { Settings } from './types';
 
-const META_LIGHT = '#f4f5f9';
-const META_DARK = '#0b0d12';
+// Kept in step with --bg in styles.css for each theme.
+const META_LIGHT = '#f5f8ff';
+const META_DARK = '#060b16';
 
 export function useTheme(theme: Settings['theme']): void {
   useEffect(() => {
