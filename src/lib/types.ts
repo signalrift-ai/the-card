@@ -91,6 +91,14 @@ export interface Settings {
   remindersEnabled: boolean;
   reminderDays: number;
   lastReminderAt: string | null;
+  /**
+   * When the ledger was last saved to a backup file (or restored from one), as
+   * an ISO timestamp. The ledger only exists in this browser's storage, which the
+   * phone can clear, so this drives the reminder to back up.
+   */
+  lastBackupAt: string | null;
+  /** The backup reminder stays hidden until this ISO timestamp after "Later". */
+  backupSnoozedUntil: string | null;
   lock: LockConfig;
   onboarded: boolean;
 }

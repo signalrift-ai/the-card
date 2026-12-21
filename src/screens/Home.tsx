@@ -12,6 +12,7 @@ import { formatMoney } from '../lib/money';
 import { daysBetween, friendlyDate, initials, todayISO } from '../lib/util';
 import { CardFace, Totals, TransactionRow } from '../components/common';
 import { Segmented } from '../components/ui';
+import { BackupReminder } from '../components/BackupReminder';
 import { LogoMark, Wordmark } from '../components/Logo';
 import { ClockIcon } from '../components/Icons';
 import { itemVariants, listVariants, spring } from '../lib/motion';
@@ -126,6 +127,8 @@ export function Home({ go, onOpenTx }: { go: (r: Route) => void; onOpenTx: (id: 
           </span>
         </div>
       </motion.div>
+
+      <BackupReminder />
 
       {overdue.length > 0 && (
         <div className="banner" style={{ marginTop: 14 }} role="status">

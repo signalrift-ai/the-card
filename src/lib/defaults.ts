@@ -49,6 +49,8 @@ export function defaultSettings(): Settings {
     remindersEnabled: false,
     reminderDays: 14,
     lastReminderAt: null,
+    lastBackupAt: null,
+    backupSnoozedUntil: null,
     lock: { enabled: false, saltB64: '', hashB64: '', iterations: 250_000, credentialIdB64: null },
     onboarded: false,
   };

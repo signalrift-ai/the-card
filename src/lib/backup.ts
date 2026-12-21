@@ -47,22 +47,25 @@ function download(filename: string, blob: Blob) {
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 
-export async function exportBackup(data: AppData, includePhotos: boolean): Promise<void> {
+/** Resolves true once the file has been handed over, false if the user cancelled. */
+export async function exportBackup(data: AppData, includePhotos: boolean): Promise<boolean> {
   const backup = await buildBackup(data, includePhotos);
   const blob = new Blob([JSON.stringify(backup)], { type: 'application/json' });
   const name = `the-card-backup-${todayISO()}${includePhotos ? '-with-photos' : ''}.json`;
 
-  // On iOS a download link is awkward; the share sheet is the natural home for it.
+  // On a phone a download link is awkward; the share sheet is the natural home
+  // for it, and lets the file go straight to Drive or another app.
   const file = new File([blob], name, { type: 'application/json' });
   if (navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title: 'THE CARD backup' });
-      return;
+      return true;
     } catch (err) {
-      if ((err as DOMException)?.name === 'AbortError') return;
+      if ((err as DOMException)?.name === 'AbortError') return false;
     }
   }
   download(name, blob);
+  return true;
 }
 
 export interface ImportResult {
@@ -110,7 +113,12 @@ export async function importBackup(
   };
 
   if (mode === 'replace') {
-    data = incoming;
+    // The ledger now matches the file exactly, so that file counts as its
+    // latest backup: the reminder then tracks only what is added from here on.
+    const exportedAt = typeof backup.exportedAt === 'string' && !Number.isNaN(Date.parse(backup.exportedAt))
+      ? backup.exportedAt
+      : incoming.settings.lastBackupAt;
+    data = { ...incoming, settings: { ...incoming.settings, lastBackupAt: exportedAt, backupSnoozedUntil: null } };
     result.transactions = incoming.transactions.length;
     result.settlements = incoming.settlements.length;
     result.cards = incoming.cards.length;

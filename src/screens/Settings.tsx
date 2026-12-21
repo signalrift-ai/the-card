@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../lib/store';
 import { COMMON_CURRENCIES } from '../lib/money';
-import { exportBackup, exportCsv, importBackup } from '../lib/backup';
+import { exportCsv, importBackup } from '../lib/backup';
+import { BACKUP_DUE_CHANGES, BACKUP_DUE_DAYS, backupStatus } from '../lib/backupReminder';
+import { backupDate, useBackupNow } from '../components/BackupReminder';
 import { storageEstimate, requestPersistence } from '../lib/db';
 import {
   biometricsAvailable,
@@ -44,14 +46,8 @@ export function Settings() {
     return [...set].sort();
   }, [data.settings.currencies, data.transactions]);
 
-  const doExport = async (withPhotos: boolean) => {
-    try {
-      await exportBackup(data, withPhotos);
-      toast('Backup ready');
-    } catch {
-      toast('Export failed');
-    }
-  };
+  const doExport = useBackupNow();
+  const backup = useMemo(() => backupStatus(data), [data]);
 
   const doImport = async (file: File) => {
     const text = await file.text();
@@ -288,6 +284,22 @@ export function Settings() {
 
       <div className="section-title">Backup</div>
       <div className="stack">
+        <div className={backup.due ? 'banner banner--info small' : 'panel small'}>
+          <div>
+            <strong>
+              {backup.lastBackupAt ? `Last backup: ${backupDate(backup.lastBackupAt)}` : 'No backup made on this phone yet'}
+            </strong>
+            <div className="muted">
+              {backup.changes === 0
+                ? backup.lastBackupAt
+                  ? 'Nothing added or changed since.'
+                  : 'Nothing to back up yet.'
+                : `${backup.changes} ${backup.changes === 1 ? 'entry' : 'entries'} added or changed since${backup.lastBackupAt ? '' : ' you started'}.`}{' '}
+              Your data is only stored on this phone, so keep the backup file somewhere else, like Google Drive. Home
+              reminds you after {BACKUP_DUE_DAYS} days or {BACKUP_DUE_CHANGES} new entries.
+            </div>
+          </div>
+        </div>
         <div className="btn-row">
           <button className="btn" onClick={() => void doExport(false)}>
             Export data
