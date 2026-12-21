@@ -20,6 +20,7 @@ import { SettleUp } from './screens/SettleUp';
 import { Settings } from './screens/Settings';
 import { TransactionEditor } from './screens/TransactionEditor';
 import { Lock } from './screens/Lock';
+import { LoadError } from './screens/LoadError';
 import { haptic } from './lib/util';
 
 const TAB_ITEMS = [
@@ -33,7 +34,7 @@ const TAB_ITEMS = [
 const FULL_SCREEN = new Set(['add', 'edit', 'card', 'person', 'settle']);
 
 function Shell() {
-  const { data, views, ready, setSettings } = useStore();
+  const { data, views, ready, loadError, retryLoad, setSettings } = useStore();
   const { route, go, back } = useRoute();
   const reduced = useReducedMotion();
   const [openTx, setOpenTx] = useState<string | null>(null);
@@ -56,6 +57,10 @@ function Shell() {
   }, [ready, unlocked]);
 
   const locked = ready && data.settings.lock.enabled && !unlocked;
+
+  if (loadError) {
+    return <LoadError detail={loadError} onRetry={retryLoad} />;
+  }
 
   if (!ready) {
     return (

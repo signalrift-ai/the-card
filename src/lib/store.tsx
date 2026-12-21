@@ -9,6 +9,13 @@ interface StoreValue {
   data: AppData;
   views: TxView[];
   ready: boolean;
+  /**
+   * Set when the saved ledger could not be read. The app must not be usable in
+   * this state: what it holds is the empty starting document, not the user's data.
+   */
+  loadError: string | null;
+  /** Tries reading the saved ledger again after a failure. */
+  retryLoad: () => void;
   /** Applies a pure update to the ledger and persists it. */
   update: (fn: (draft: AppData) => AppData) => void;
 
@@ -43,6 +50,8 @@ const StoreContext = createContext<StoreValue | null>(null);
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [data, setData] = useState<AppData>(() => emptyData());
   const [ready, setReady] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const dirty = useRef(false);
 
   /**
@@ -56,12 +65,21 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
    */
   const latest = useRef(data);
 
-  /** Mirrors `ready` for the same reason — nothing may be written before load. */
+  /**
+   * True only once the saved ledger has actually been read, or confirmed not to
+   * exist yet. Nothing may be written before that, and a failed read never sets
+   * it: the app would be holding the empty starting document, and saving any
+   * edit on top of that would erase the real ledger it failed to read.
+   */
   const loaded = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
-    db.loadDoc<AppData>()
+    // One quiet retry first. The database layer drops a failed connection, so the
+    // second attempt starts fresh — enough to ride out a connection iOS closed
+    // while the app sat in the background.
+    const read = () => db.loadDoc<AppData>().catch(() => db.loadDoc<AppData>());
+    read()
       .then((stored) => {
         if (cancelled) return;
         if (stored) {
@@ -70,15 +88,22 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           setData(migrated);
         }
         loaded.current = true;
+        setLoadError(null);
         setReady(true);
       })
-      .catch(() => {
-        loaded.current = true;
-        setReady(true);
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        console.error('THE CARD could not read its saved data:', err);
+        setLoadError(err instanceof Error ? `${err.name}: ${err.message}` : String(err));
       });
     return () => {
       cancelled = true;
     };
+  }, [loadAttempt]);
+
+  const retryLoad = useCallback(() => {
+    setLoadError(null);
+    setLoadAttempt((n) => n + 1);
   }, []);
 
   const persist = useCallback(() => {
@@ -98,6 +123,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
    */
   const update = useCallback(
     (fn: (draft: AppData) => AppData) => {
+      // Before the ledger is loaded there is nothing real to change, and keeping
+      // an edit in memory would only queue it to be written over the saved data.
+      if (!loaded.current) return;
       const next = fn(latest.current);
       latest.current = next;
       dirty.current = true;
@@ -272,6 +300,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       data,
       views,
       ready,
+      loadError,
+      retryLoad,
       update,
       addTransaction,
       updateTransaction,
@@ -292,7 +322,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setSettings,
       replaceAll,
     };
-  }, [data, ready, update]);
+  }, [data, ready, loadError, retryLoad, update]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

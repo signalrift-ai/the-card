@@ -12,33 +12,61 @@ const DOC_KEY = 'app-data';
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 
+/**
+ * The connection is opened once and reused, but never past a failure. A rejected
+ * open, or a connection the browser has dropped (iOS does this to apps left in
+ * the background), is forgotten so the next call opens a fresh one. Otherwise a
+ * single hiccup would poison every later read and write until the app restarted.
+ */
+function forget(p: Promise<IDBDatabase>) {
+  if (dbPromise === p) dbPromise = null;
+}
+
 function openDb(): Promise<IDBDatabase> {
   if (dbPromise) return dbPromise;
-  dbPromise = new Promise((resolve, reject) => {
+  const p = new Promise<IDBDatabase>((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
     req.onupgradeneeded = () => {
       const db = req.result;
       if (!db.objectStoreNames.contains(KV)) db.createObjectStore(KV);
       if (!db.objectStoreNames.contains(RECEIPTS)) db.createObjectStore(RECEIPTS);
     };
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => {
+      const db = req.result;
+      db.onclose = () => forget(p);
+      db.onversionchange = () => {
+        db.close();
+        forget(p);
+      };
+      resolve(db);
+    };
     req.onerror = () => reject(req.error);
     req.onblocked = () => reject(new Error('Database upgrade blocked by another open tab.'));
   });
-  return dbPromise;
+  dbPromise = p;
+  p.catch(() => forget(p));
+  return p;
 }
 
 function run<T>(store: string, mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
-  return openDb().then(
-    (db) =>
-      new Promise<T>((resolve, reject) => {
-        const tx = db.transaction(store, mode);
-        const req = fn(tx.objectStore(store));
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-        tx.onabort = () => reject(tx.error);
-      }),
-  );
+  const conn = openDb();
+  return conn
+    .then(
+      (db) =>
+        new Promise<T>((resolve, reject) => {
+          const tx = db.transaction(store, mode);
+          const req = fn(tx.objectStore(store));
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+          tx.onabort = () => reject(tx.error);
+        }),
+    )
+    .catch((err) => {
+      // A transaction that fails on an open connection usually means the
+      // connection itself has gone bad; start the next attempt from scratch.
+      forget(conn);
+      throw err;
+    });
 }
 
 export function loadDoc<T>(): Promise<T | undefined> {
