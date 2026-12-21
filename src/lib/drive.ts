@@ -21,7 +21,7 @@ import { todayISO } from './util';
  * Cloud, not by keeping it secret. Drive backup stays hidden while it is empty.
  * VITE_GOOGLE_CLIENT_ID in .env.local overrides it for local testing.
  */
-const PRODUCTION_CLIENT_ID = '';
+const PRODUCTION_CLIENT_ID = '22806900617-v59osfq69f52i43gcgvogg1cje5j3q55.apps.googleusercontent.com';
 
 export const GOOGLE_CLIENT_ID: string =
   (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined) || PRODUCTION_CLIENT_ID;
