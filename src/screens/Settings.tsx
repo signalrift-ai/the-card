@@ -4,6 +4,7 @@ import { COMMON_CURRENCIES } from '../lib/money';
 import { exportCsv, importBackup } from '../lib/backup';
 import { BACKUP_DUE_CHANGES, BACKUP_DUE_DAYS, backupStatus } from '../lib/backupReminder';
 import { backupDate, useBackupNow } from '../components/BackupReminder';
+import { DriveSection } from '../components/DriveBackup';
 import { storageEstimate, requestPersistence } from '../lib/db';
 import {
   biometricsAvailable,
@@ -282,6 +283,8 @@ export function Settings() {
         </div>
       </div>
 
+      <DriveSection />
+
       <div className="section-title">Backup</div>
       <div className="stack">
         <div className={backup.due ? 'banner banner--info small' : 'panel small'}>
@@ -340,6 +343,15 @@ export function Settings() {
 
       <div className="tiny dim" style={{ textAlign: 'center', marginTop: 26 }}>
         THE CARD · v1.0 · {data.transactions.length} transactions · {data.cards.length} cards
+      </div>
+      <div className="tiny dim" style={{ textAlign: 'center', marginTop: 6 }}>
+        <a href="./privacy.html" target="_blank" rel="noopener">
+          Privacy policy
+        </a>{' '}
+        ·{' '}
+        <a href="./terms.html" target="_blank" rel="noopener">
+          Terms
+        </a>
       </div>
 
       <PinSheet

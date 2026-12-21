@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useStore } from '../lib/store';
 import { exportBackup } from '../lib/backup';
 import { backupStatus, snoozeUntil } from '../lib/backupReminder';
+import { driveAvailable } from '../lib/drive';
 import { friendlyDate, todayISO } from '../lib/util';
 import { useToast } from './ui';
 import { ShareIcon } from './Icons';
@@ -39,7 +40,9 @@ export function BackupReminder() {
   const backupNow = useBackupNow();
   const status = useMemo(() => backupStatus(data), [data]);
 
-  if (!status.due) return null;
+  // With Drive connected, backups happen by themselves; Drive's own banner
+  // covers the case where they are stuck.
+  if (!status.due || (data.settings.drive.connected && driveAvailable())) return null;
 
   return (
     <div className="banner banner--info" style={{ marginTop: 14 }} role="status">

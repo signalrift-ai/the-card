@@ -118,7 +118,17 @@ export async function importBackup(
     const exportedAt = typeof backup.exportedAt === 'string' && !Number.isNaN(Date.parse(backup.exportedAt))
       ? backup.exportedAt
       : incoming.settings.lastBackupAt;
-    data = { ...incoming, settings: { ...incoming.settings, lastBackupAt: exportedAt, backupSnoozedUntil: null } };
+    data = {
+      ...incoming,
+      settings: {
+        ...incoming.settings,
+        lastBackupAt: exportedAt,
+        backupSnoozedUntil: null,
+        // The Drive connection belongs to this phone, not to the file: restoring an
+        // old backup must not disconnect Drive or point it at a stale folder.
+        drive: current.settings.drive,
+      },
+    };
     result.transactions = incoming.transactions.length;
     result.settlements = incoming.settlements.length;
     result.cards = incoming.cards.length;

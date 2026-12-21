@@ -51,6 +51,7 @@ export function defaultSettings(): Settings {
     lastReminderAt: null,
     lastBackupAt: null,
     backupSnoozedUntil: null,
+    drive: { connected: false, email: null, folderId: null, lastSyncAt: null, lastSyncHash: null },
     lock: { enabled: false, saltB64: '', hashB64: '', iterations: 250_000, credentialIdB64: null },
     onboarded: false,
   };
@@ -84,6 +85,7 @@ export function migrate(raw: unknown): AppData {
       ...base.settings,
       ...(d.settings ?? {}),
       lock: { ...base.settings.lock, ...(d.settings?.lock ?? {}) },
+      drive: { ...base.settings.drive, ...(d.settings?.drive ?? {}) },
       currencies:
         Array.isArray(d.settings?.currencies) && d.settings.currencies.length > 0
           ? d.settings.currencies

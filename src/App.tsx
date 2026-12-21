@@ -10,6 +10,7 @@ import { ConfirmProvider, ToastProvider } from './components/ui';
 import { TransactionSheet } from './components/TransactionSheet';
 import { BrandLockup, LogoMark } from './components/Logo';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { DriveAutoBackup } from './components/DriveBackup';
 import { CardIcon, GearIcon, HomeIcon, ListIcon, PlusIcon } from './components/Icons';
 import { Home } from './screens/Home';
 import { Ledger } from './screens/Ledger';
@@ -88,6 +89,7 @@ function Shell() {
 
   return (
     <div className="app">
+      <DriveAutoBackup />
       {/*
         Deliberately not wrapped in <AnimatePresence mode="wait">. That mode holds
         the incoming screen back until the outgoing one has finished animating

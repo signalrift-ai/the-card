@@ -83,6 +83,19 @@ export interface LockConfig {
   credentialIdB64: string | null;
 }
 
+/** Automatic backup to the user's own Google Drive. No access token is kept here. */
+export interface DriveSettings {
+  connected: boolean;
+  /** The Google account backups go to, shown in Settings and used to skip the account picker. */
+  email: string | null;
+  /** The "THE CARD backups" folder, remembered so it need not be searched for each time. */
+  folderId: string | null;
+  /** ISO timestamp of the last successful upload. */
+  lastSyncAt: string | null;
+  /** Fingerprint of the ledger as last uploaded, so unchanged data is never sent twice. */
+  lastSyncHash: string | null;
+}
+
 export interface Settings {
   theme: 'system' | 'light' | 'dark';
   defaultCurrency: string;
@@ -99,6 +112,7 @@ export interface Settings {
   lastBackupAt: string | null;
   /** The backup reminder stays hidden until this ISO timestamp after "Later". */
   backupSnoozedUntil: string | null;
+  drive: DriveSettings;
   lock: LockConfig;
   onboarded: boolean;
 }

@@ -16,6 +16,11 @@ interface StoreValue {
   loadError: string | null;
   /** Tries reading the saved ledger again after a failure. */
   retryLoad: () => void;
+  /**
+   * The ledger as it is right now, including edits React has not rendered yet.
+   * For async work (an upload) that must not act on a copy captured earlier.
+   */
+  snapshot: () => AppData;
   /** Applies a pure update to the ledger and persists it. */
   update: (fn: (draft: AppData) => AppData) => void;
 
@@ -105,6 +110,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setLoadError(null);
     setLoadAttempt((n) => n + 1);
   }, []);
+
+  const snapshot = useCallback(() => latest.current, []);
 
   const persist = useCallback(() => {
     // The guard is the safety net: until the stored document has been read,
@@ -302,6 +309,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       ready,
       loadError,
       retryLoad,
+      snapshot,
       update,
       addTransaction,
       updateTransaction,
@@ -322,7 +330,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setSettings,
       replaceAll,
     };
-  }, [data, ready, loadError, retryLoad, update]);
+  }, [data, ready, loadError, retryLoad, snapshot, update]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

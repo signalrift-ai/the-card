@@ -103,7 +103,13 @@ category, paid status and date range; see a spend breakdown by category.
 **Lock** — a PIN, optionally with Face ID / Touch ID.
 
 **Backup** — export everything as JSON (with or without photos), restore by
-replacing or merging, or export a CSV for a spreadsheet.
+replacing or merging, or export a CSV for a spreadsheet. Home reminds you to back
+up once the last backup is 14 days old or 10 entries behind.
+
+**Google Drive backup** — optional. Connect once in Settings and every change is
+saved to a "THE CARD backups" folder in your own Drive, one file per day. Connecting
+on an empty phone offers to restore the newest backup. See *Setting up Google Drive
+backup* below; until a client ID is set, the option stays hidden.
 
 **Light and dark** — follows the system by default, or force either one.
 
@@ -126,7 +132,8 @@ Keep your phone's own passcode on, and keep backups.
 ## Your data
 
 Stored in IndexedDB on the device, under two stores: the ledger as a single JSON
-document, and receipt photos as separate blobs. Nothing is ever sent anywhere.
+document, and receipt photos as separate blobs. Nothing is sent anywhere unless you
+connect Google Drive, and then only to your own Drive (photos are not uploaded).
 
 Clearing your browser's site data for this origin deletes it. The app asks the
 browser for persistent storage once you have transactions, which makes eviction
@@ -135,6 +142,39 @@ unlikely but not impossible — **take backups**.
 Money is stored as whole minor units (fils, cents, pence) as integers, so nothing
 drifts by a rounding error. Currency decimal places are handled properly, including
 0-decimal (JPY, KWD-style listings) and 3-decimal (BHD, KWD, OMR, TND) currencies.
+
+---
+
+## Setting up Google Drive backup
+
+There is no server, so the app talks to Google Drive straight from the phone using
+an OAuth client ID from your own Google Cloud project. It's free, and only needs
+doing once.
+
+1. Go to [console.cloud.google.com](https://console.cloud.google.com/) and create a
+   project (e.g. "THE CARD").
+2. **APIs & Services → Library**: enable the **Google Drive API**.
+3. **Google Auth Platform** (the OAuth consent screen): choose **External**, give
+   the app a name and your email, and under **Data access** add the scope
+   `.../auth/drive.file`.
+4. **Audience**: press **Publish app** so it is *In production*. Left in *Testing*,
+   Google makes you re-approve the app every 7 days. `drive.file` is a
+   non-sensitive scope, so this needs no review.
+5. **Clients → Create client → Web application**. Under **Authorized JavaScript
+   origins** add `https://signalrift-ai.github.io` and `http://localhost:5173`. No
+   redirect URIs are needed.
+6. Copy the client ID (it ends in `.apps.googleusercontent.com`) into
+   `PRODUCTION_CLIENT_ID` in `src/lib/drive.ts`, commit and push. The ID is public
+   by design; only the origins in step 5 can use it.
+
+To try it locally without touching the code, put
+`VITE_GOOGLE_CLIENT_ID=<your client id>` in `.env.local` (git ignores it).
+
+**Why a Google window sometimes flashes.** Without a server, Google only grants an
+access token for about an hour, and a new one can only be requested from a tap. So
+the app uploads by itself while access is valid; when it has lapsed, the next tap
+that changes something renews it (the window opens and closes on its own) and the
+upload carries on. If that can't happen, Home shows a one-tap *Back up to Drive*.
 
 ---
 
@@ -149,6 +189,8 @@ src/
     money.ts       minor-unit arithmetic and formatting
     db.ts          IndexedDB
     backup.ts      export / import / CSV / shareable statement
+    backupReminder.ts  when to nudge for a backup
+    drive.ts       Google Drive: sign-in, upload, list, download
     lock.ts        PIN hashing (PBKDF2) and passkey unlock
     reminders.ts   overdue detection and notifications
     receipts.ts    photo compression and storage
